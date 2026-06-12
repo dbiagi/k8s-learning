@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-a-rs
+  labels:
+    app: api-a
+    tier: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api-a
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app: api-a
+        tier: backend
+    spec:
+      containers:
+        - image: dbiagi/rest-app:latest
+          name: rest-app
+          ports:
+            - containerPort: 3000
+              name: http
+              protocol: TCP
+          resources:
+            limits:
+              memory: "128Mi"
+              cpu: "500m"
+            requests:
+              memory: "64Mi"
+              cpu: "250m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+  strategy:
+    rollingUpdate: 
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-a-service
+  labels:
+    app: api-a
+    tier: backend
+spec:
+  selector:
+    app: api-a
+    tier: backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: ClusterIP
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api-a-ingress
+  labels:
+    app: api-a
+    tier: backend
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: api-a.localhost
+      http:
+        paths: 
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: api-a-service
+              port:
+                number: 80
+    - host: k8s.home.lan
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-a-service
+                port:
+                  number: 80

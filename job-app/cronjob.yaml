@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-app
+  labels:
+    app: job-app
+    tier: backend
+spec:
+  schedule: "*/1 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: job-app
+            tier: backend
+        spec:
+          containers:
+            - name: cronjob-app-container
+              image: dbiagi/job-app:latest
+          restartPolicy: OnFailure

@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-app
+  labels:
+    app: job-app
+    tier: backend
+spec:
+  template:
+    metadata:
+      labels:
+        app: job-app
+        tier: backend
+    spec:
+      containers:
+        - name: job-app
+          image: dbiagi/job-app:latest
+          resources:
+            limits:
+              memory: "128Mi"
+              cpu: "500m"
+            requests:
+              memory: "64Mi"
+              cpu: "250m"
+      restartPolicy: OnFailure
